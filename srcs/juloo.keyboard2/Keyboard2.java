@@ -29,6 +29,8 @@ import juloo.cdict.Cdict;
 import juloo.keyboard2.dict.Dictionaries;
 import juloo.keyboard2.dict.DictionariesActivity;
 import juloo.keyboard2.dict.DictionarySwitcher;
+import juloo.keyboard2.pinyin.PinyinBarView;
+import juloo.keyboard2.pinyin.PinyinEngine;
 import juloo.keyboard2.prefs.LayoutsPreference;
 import juloo.keyboard2.suggestions.CandidatesView;
 import juloo.keyboard2.suggestions.Suggestions;
@@ -40,6 +42,11 @@ public class Keyboard2 extends InputMethodService
   private ViewGroup _keyboard_container_view;
   private Keyboard2View _keyboard_layout_view;
   private CandidatesView _candidates_view;
+  private PinyinBarView _pinyin_bar_view;
+  private PinyinEngine _pinyin_engine;
+  private boolean _chinese_mode = false;
+  private boolean _user_chinese_pref = true;
+  private boolean _current_editor_restricted = false;
   private Suggestions _suggestions;
   private KeyEventHandler _keyeventhandler;
   /** If not 'null', the layout to use instead of [_config.current_layout]. */
@@ -145,9 +152,55 @@ public class Keyboard2 extends InputMethodService
     prefs.registerOnSharedPreferenceChangeListener(this);
     Logs.set_debug_logs(getResources().getBoolean(R.bool.debug_logs));
     refreshSubtypeImm();
+    init_pinyin_engine();
     create_keyboard_view();
     ClipboardHistoryService.on_startup(this, _keyeventhandler);
     _foldStateTracker.setChangedCallback(() -> { refresh_config(); });
+  }
+
+  private void init_pinyin_engine()
+  {
+    _pinyin_engine = PinyinEngine.getInstance(this);
+    _pinyin_engine.setCallback(new PinyinEngine.Callback() {
+      @Override
+      public void onEngineReady() {
+        refresh_pinyin_bar_visibility();
+      }
+
+      @Override
+      public void onCommit(String text) {
+        if (text == null || text.isEmpty()) return;
+        InputConnection conn = getCurrentInputConnection();
+        if (conn != null)
+          conn.commitText(text, 1);
+      }
+
+      @Override
+      public void onPreedit(String preedit) {
+        if (_pinyin_bar_view != null)
+          _pinyin_bar_view.setPreedit(preedit);
+        refresh_pinyin_bar_visibility();
+      }
+
+      @Override
+      public void onCandidates(String[] candidates) {
+        if (_pinyin_bar_view != null)
+          _pinyin_bar_view.setCandidates(candidates);
+        refresh_pinyin_bar_visibility();
+      }
+
+      @Override
+      public void onForwardKey(int keyCode, String text) {
+        if (text != null && !text.isEmpty()) {
+          InputConnection conn = getCurrentInputConnection();
+          if (conn != null)
+            conn.commitText(text, 1);
+        } else if (keyCode != 0) {
+          _keyeventhandler.send_key_down_up(keyCode);
+        }
+      }
+    });
+    _pinyin_engine.start();
   }
 
   @Override
@@ -162,6 +215,77 @@ public class Keyboard2 extends InputMethodService
     _keyboard_container_view = (ViewGroup)inflate_view(R.layout.keyboard);
     _keyboard_layout_view = (Keyboard2View)_keyboard_container_view.findViewById(R.id.keyboard_view);
     _candidates_view = (CandidatesView)_keyboard_container_view.findViewById(R.id.candidates_view);
+    _pinyin_bar_view = (PinyinBarView)_keyboard_container_view.findViewById(R.id.pinyin_bar_view);
+    if (_pinyin_bar_view != null) {
+      _pinyin_bar_view.setListener(new PinyinBarView.Listener() {
+        @Override
+        public void onCandidateSelected(int index) {
+          if (_pinyin_engine != null)
+            _pinyin_engine.selectCandidate(index);
+        }
+
+        @Override
+        public void onPreeditClicked() {
+          if (_pinyin_engine != null)
+            _pinyin_engine.commitRawPreedit();
+        }
+
+        @Override
+        public void onClearClicked() {
+          if (_pinyin_engine != null)
+            _pinyin_engine.reset();
+        }
+      });
+      refresh_pinyin_bar_visibility();
+    }
+  }
+
+  private void refresh_pinyin_bar_visibility()
+  {
+    if (_pinyin_bar_view != null) {
+      int targetVis = _chinese_mode ? View.VISIBLE : View.GONE;
+      if (_pinyin_bar_view.getVisibility() != targetVis)
+        _pinyin_bar_view.setVisibility(targetVis);
+    }
+  }
+
+  private static boolean isRestrictedEditorForChinese(EditorInfo info)
+  {
+    if (info == null) return true;
+    int klass = info.inputType & InputType.TYPE_MASK_CLASS;
+    if (klass == InputType.TYPE_NULL) return true;
+    if (!CandidatesView.should_show(info)) return true;
+    int variation = info.inputType & InputType.TYPE_MASK_VARIATION;
+    if (variation == InputType.TYPE_TEXT_VARIATION_URI
+        || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS)
+      return true;
+    String pkg = info.packageName;
+    if (pkg != null) {
+      String lp = pkg.toLowerCase();
+      if (lp.contains("terminal") || lp.contains("termux")
+          || lp.contains("connectbot") || lp.contains("juicessh"))
+        return true;
+    }
+    return false;
+  }
+
+  public PinyinEngine getPinyinEngineForTest()
+  {
+    return _pinyin_engine;
+  }
+
+  private static boolean isChinesePunctuation(char c)
+  {
+    switch (c) {
+      case ',': case '.': case '?': case '!':
+      case ':': case ';': case '(': case ')':
+      case '<': case '>': case '\\':
+      case '"': case '\'': case '^': case '~':
+        return true;
+      default:
+        return false;
+    }
   }
 
   InputMethodManager get_imm()
@@ -265,6 +389,11 @@ public class Keyboard2 extends InputMethodService
     _config.editor_config.refresh(info, getResources());
     refresh_config();
     _currentSpecialLayout = refresh_special_layout();
+    _current_editor_restricted = isRestrictedEditorForChinese(info);
+    _chinese_mode = !_current_editor_restricted && _user_chinese_pref;
+    if (_pinyin_engine != null)
+      _pinyin_engine.onFocusIn(info != null ? info.packageName : "unexpected");
+    refresh_pinyin_bar_visibility();
     _keyboard_layout_view.setKeyboard(current_layout());
     _keyeventhandler.started();
     setInputView(_keyboard_container_view);
@@ -295,17 +424,27 @@ public class Keyboard2 extends InputMethodService
 
   private void updateSoftInputWindowLayoutParams() {
     final Window window = getWindow().getWindow();
-    // On API >= 35, Keyboard2View behaves as edge-to-edge
-    // APIs 30 to 34 have visual artifact when edge-to-edge is enabled
+    // On API >= 35, Keyboard2View behaves as edge-to-edge behind navigation bar only;
+    // keep statusBars inset so IME never covers or paints the app status bar.
     if (VERSION.SDK_INT >= 35)
     {
       WindowManager.LayoutParams wattrs = window.getAttributes();
       wattrs.layoutInDisplayCutoutMode =
         WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-      // Allow to draw behind system bars
-      wattrs.setFitInsetsTypes(0);
+      // Fit statusBars (avoid overlapping top status bar), draw edge-to-edge behind navigation bar
+      wattrs.setFitInsetsTypes(android.view.WindowInsets.Type.statusBars());
       window.setDecorFitsSystemWindows(false);
     }
+    if (VERSION.SDK_INT >= 21)
+      window.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+    if (VERSION.SDK_INT >= 29)
+    {
+      window.setStatusBarContrastEnforced(false);
+      window.setNavigationBarContrastEnforced(false);
+    }
+    final View statusBg = window.getDecorView().findViewById(android.R.id.statusBarBackground);
+    if (statusBg != null)
+      statusBg.setVisibility(View.GONE);
     updateLayoutHeightOf(window, ViewGroup.LayoutParams.MATCH_PARENT);
     final View inputArea = window.findViewById(android.R.id.inputArea);
 
@@ -373,6 +512,11 @@ public class Keyboard2 extends InputMethodService
   public void onFinishInputView(boolean finishingInput)
   {
     super.onFinishInputView(finishingInput);
+    if (_pinyin_engine != null)
+      _pinyin_engine.reset();
+    InputConnection conn = getCurrentInputConnection();
+    if (conn != null)
+      conn.finishComposingText();
     _keyboard_layout_view.reset();
   }
 
@@ -561,8 +705,101 @@ public class Keyboard2 extends InputMethodService
         case Complete_second: return _suggestions.suggestions[1];
         case Complete_third: return _suggestions.suggestions[2];
         case Complete_emoji: return _suggestions.emoji_suggestion;
+        case Toggle_zh: return _chinese_mode ? "中" : "En";
       }
       return "";
+    }
+
+    @Override
+    public boolean is_chinese_mode()
+    {
+      return _chinese_mode;
+    }
+
+    @Override
+    public void toggle_chinese_mode()
+    {
+      if (_chinese_mode && _pinyin_engine != null && _pinyin_engine.hasPreeditOrPending())
+        _pinyin_engine.commitRawPreedit();
+      _chinese_mode = !_chinese_mode;
+      if (!_current_editor_restricted)
+        _user_chinese_pref = _chinese_mode;
+      refresh_pinyin_bar_visibility();
+      if (_keyboard_layout_view != null)
+        _keyboard_layout_view.invalidate();
+    }
+
+    @Override
+    public boolean handle_chinese_char(char c)
+    {
+      if (!_chinese_mode || _pinyin_engine == null || !_pinyin_engine.isReady())
+        return false;
+      if (c >= 'a' && c <= 'z') {
+        _pinyin_engine.sendChar(c);
+        return true;
+      }
+      if (c == '\'' && _pinyin_engine.hasPreedit()) {
+        _pinyin_engine.sendChar(c);
+        return true;
+      }
+      if (c == '[' || c == ']') {
+        String punc = (c == '[') ? "【" : "】";
+        if (_pinyin_engine.hasPreeditOrPending())
+          _pinyin_engine.commitFirstAndAppend(punc);
+        else
+          _keyeventhandler.send_text(punc);
+        return true;
+      }
+      if (isChinesePunctuation(c)) {
+        _pinyin_engine.sendChar(c);
+        return true;
+      }
+      if (_pinyin_engine.hasPreeditOrPending()) {
+        _pinyin_engine.commitFirstAndAppend(String.valueOf(c));
+        return true;
+      }
+      return false;
+    }
+
+    @Override
+    public boolean handle_chinese_string(String s)
+    {
+      if (_chinese_mode && _pinyin_engine != null && _pinyin_engine.hasPreedit()
+          && s != null && !s.isEmpty()) {
+        _pinyin_engine.commitFirstAndAppend(s);
+        return true;
+      }
+      return false;
+    }
+
+    @Override
+    public boolean handle_chinese_space()
+    {
+      if (_chinese_mode && _pinyin_engine != null && _pinyin_engine.hasPreeditOrPending()) {
+        _pinyin_engine.sendKeySym(PinyinEngine.KEYSYM_SPACE);
+        return true;
+      }
+      return false;
+    }
+
+    @Override
+    public boolean handle_chinese_backspace()
+    {
+      if (_chinese_mode && _pinyin_engine != null && _pinyin_engine.hasPreeditOrPending()) {
+        _pinyin_engine.sendKeySym(PinyinEngine.KEYSYM_BACKSPACE);
+        return true;
+      }
+      return false;
+    }
+
+    @Override
+    public boolean handle_chinese_enter()
+    {
+      if (_chinese_mode && _pinyin_engine != null && _pinyin_engine.hasPreeditOrPending()) {
+        _pinyin_engine.commitRawPreedit();
+        return true;
+      }
+      return false;
     }
 
     public void on_change_dictionary(String dict_name)

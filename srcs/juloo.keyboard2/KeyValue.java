@@ -433,7 +433,10 @@ public final class KeyValue implements Comparable<KeyValue>
 
   private static KeyValue statefulKey(Stateful st)
   {
-    return new KeyValue(st, Kind.Stateful, 0, FLAG_SMALLER_FONT | FLAG_SPECIAL);
+    int flags = FLAG_SPECIAL;
+    if (st != Stateful.Toggle_zh)
+      flags |= FLAG_SMALLER_FONT;
+    return new KeyValue(st, Kind.Stateful, 0, flags);
   }
 
   public static KeyValue makeStringKey(String str)
@@ -661,6 +664,7 @@ public final class KeyValue implements Comparable<KeyValue>
       case "complete_second": return statefulKey(Stateful.Complete_second);
       case "complete_third": return statefulKey(Stateful.Complete_third);
       case "complete_emoji": return statefulKey(Stateful.Complete_emoji);
+      case "toggle_zh": return statefulKey(Stateful.Toggle_zh);
       case "hide_self": return eventKey("⊻", Event.HIDE_SELF, FLAG_SMALLER_FONT);
       case "change_dictionary": return eventKey(0xE01D, Event.CHANGE_DICTIONARY, 0);
 
@@ -940,7 +944,8 @@ public final class KeyValue implements Comparable<KeyValue>
     Complete_first,
     Complete_second,
     Complete_third,
-    Complete_emoji;
+    Complete_emoji,
+    Toggle_zh;
 
     @Override
     public String toString()

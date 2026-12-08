@@ -94,6 +94,12 @@ public class Keyboard2View extends View
     // The intermediate Window is a [Dialog].
     Window w = getParentWindow(context);
     w.setNavigationBarColor(_theme.colorNavBar);
+    w.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+    if (VERSION.SDK_INT >= 29)
+    {
+      w.setStatusBarContrastEnforced(false);
+      w.setNavigationBarContrastEnforced(false);
+    }
     if (VERSION.SDK_INT < 26)
       return;
     int uiFlags = getSystemUiVisibility();
@@ -101,6 +107,7 @@ public class Keyboard2View extends View
       uiFlags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
     else
       uiFlags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+    uiFlags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
     setSystemUiVisibility(uiFlags);
   }
 
@@ -156,6 +163,8 @@ public class Keyboard2View extends View
 
   public void onPointerDown(KeyValue k, boolean isSwipe)
   {
+    if (!isSwipe)
+      KeySoundCompat.playForKey(this, k);
     updateFlags();
     _config.handler.key_down(k, isSwipe);
     invalidate();
@@ -445,6 +454,13 @@ public class Keyboard2View extends View
       if (k.hasFlagsAny(KeyValue.FLAG_GREYED))
         return _theme.greyedLabelColor;
       return _theme.secondaryLabelColor;
+    }
+    if (!isKeyDown && !sublabel
+        && k.getKind() == KeyValue.Kind.Stateful
+        && k.getStateful() == KeyValue.Stateful.Toggle_zh
+        && "中".equals(k.getString()))
+    {
+      return _theme.activatedColor;
     }
     return sublabel ? _theme.subLabelColor : _theme.labelColor;
   }

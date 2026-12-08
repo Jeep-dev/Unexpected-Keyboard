@@ -141,14 +141,14 @@ public final class Config
     }
     else
     {
-      keyboardHeightPercent = _prefs.getInt(foldable_unfolded ? "keyboard_height_unfolded" : "keyboard_height", 35);
+      keyboardHeightPercent = _prefs.getInt(foldable_unfolded ? "keyboard_height_unfolded" : "keyboard_height", 37);
     }
     layouts = LayoutsPreference.load_from_preferences(res, _prefs);
     inverse_numpad = _prefs.getString("numpad_layout", "default").equals("low_first");
     String number_row = _prefs.getString("number_row", "no_number_row");
     add_number_row = !number_row.equals("no_number_row");
     number_row_symbols = number_row.equals("symbols");
-    suggestions_enabled = _prefs.getBoolean("suggestions", true);
+    suggestions_enabled = _prefs.getBoolean("suggestions", false);
     suggestions_add_space = _prefs.getBoolean("suggestions_add_space", true);
     // The baseline for the swipe distance correspond to approximately the
     // width of a key in portrait mode, as most layouts have 10 columns.
@@ -163,11 +163,11 @@ public final class Config
     vibrate_custom = _prefs.getBoolean("vibrate_custom", false);
     vibrate_duration = _prefs.getInt("vibrate_duration", 20);
     longPressTimeout = _prefs.getInt("longpress_timeout", 600);
-    longPressInterval = _prefs.getInt("longpress_interval", 65);
+    longPressInterval = _prefs.getInt("longpress_interval", 25);
     keyrepeat_enabled = _prefs.getBoolean("keyrepeat_enabled", true);
     margin_bottom = get_dip_pref_oriented(dm, "margin_bottom", 7, 3);
-    key_vertical_margin = get_dip_pref(dm, "key_vertical_margin", 1.5f) / 100;
-    key_horizontal_margin = get_dip_pref(dm, "key_horizontal_margin", 2) / 100;
+    key_vertical_margin = get_dip_pref(dm, "key_vertical_margin", 5.0f) / 100;
+    key_horizontal_margin = get_dip_pref(dm, "key_horizontal_margin", 3.0f) / 100;
     // Label brightness is used as the alpha channel
     labelBrightness = _prefs.getInt("label_brightness", 100) * 255 / 100;
     // Keyboard opacity
@@ -190,8 +190,8 @@ public final class Config
     characterSize =
       _prefs.getFloat("character_size", 1.15f)
       * characterSizeScale;
-    theme = getThemeId(res, _prefs.getString("theme", ""));
-    autocapitalisation = _prefs.getBoolean("autocapitalisation", true);
+    theme = getThemeId(res, _prefs.getString("theme", "system"));
+    autocapitalisation = _prefs.getBoolean("autocapitalisation", false);
     change_method_key_replacement = get_change_method_key_replacement(_prefs);
     extra_keys_param = ExtraKeysPreference.get_extra_keys(_prefs);
     extra_keys_custom = CustomExtraKeysPreference.get(_prefs);
@@ -199,7 +199,7 @@ public final class Config
     current_layout_narrow = _prefs.getInt("current_layout_portrait", 0);
     current_layout_wide = _prefs.getInt("current_layout_landscape", 0);
     circle_sensitivity = Integer.valueOf(_prefs.getString("circle_sensitivity", "2"));
-    clipboard_history_enabled = _prefs.getBoolean("clipboard_history_enabled", false);
+    clipboard_history_enabled = _prefs.getBoolean("clipboard_history_enabled", true);
     clipboard_history_duration = Integer.parseInt(_prefs.getString("clipboard_history_duration", "5"));
     space_bar_auto_complete = _prefs.getBoolean("space_bar_auto_complete", false);
     physical_keyboard_hide = _prefs.getString("physical_keyboard_behavior", "hide").equals("hide");
@@ -357,17 +357,19 @@ public final class Config
     switch (saved_version)
     {
       case 0:
-        // Primary, secondary and custom layout options are merged into the new
-        // Layouts option. This also sets the default value.
-        List<LayoutsPreference.Layout> l = new ArrayList<LayoutsPreference.Layout>();
-        l.add(migrate_layout(prefs.getString("layout", "system")));
-        String snd_layout = prefs.getString("second_layout", "none");
-        if (snd_layout != null && !snd_layout.equals("none"))
-          l.add(migrate_layout(snd_layout));
-        String custom_layout = prefs.getString("custom_layout", "");
-        if (custom_layout != null && !custom_layout.equals(""))
-          l.add(LayoutsPreference.CustomLayout.parse(custom_layout));
-        LayoutsPreference.save_to_preferences(e, l);
+        if (prefs.contains("layout") || prefs.contains("second_layout") || prefs.contains("custom_layout")) {
+          List<LayoutsPreference.Layout> l = new ArrayList<LayoutsPreference.Layout>();
+          l.add(migrate_layout(prefs.getString("layout", "system")));
+          String snd_layout = prefs.getString("second_layout", "none");
+          if (snd_layout != null && !snd_layout.equals("none"))
+            l.add(migrate_layout(snd_layout));
+          String custom_layout = prefs.getString("custom_layout", "");
+          if (custom_layout != null && !custom_layout.equals(""))
+            l.add(LayoutsPreference.CustomLayout.parse(custom_layout));
+          LayoutsPreference.save_to_preferences(e, l);
+        } else if (!prefs.contains("layouts")) {
+          LayoutsPreference.save_to_preferences(e, LayoutsPreference.DEFAULT);
+        }
         // Fallthrough
       case 1:
         boolean add_number_row = prefs.getBoolean("number_row", false);
@@ -379,8 +381,10 @@ public final class Config
         }
         // Fallthrough
       case 3:
-        e.putString("change_method_key_replacement",
-            prefs.getBoolean("switch_input_immediate", false) ? "prev" : "picker");
+        if (!prefs.contains("change_method_key_replacement")) {
+          e.putString("change_method_key_replacement",
+              prefs.getBoolean("switch_input_immediate", true) ? "prev" : "picker");
+        }
         // Fallthrough
       case 4:
       default: break;

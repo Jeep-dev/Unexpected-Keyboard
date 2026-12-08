@@ -20,8 +20,52 @@ import org.json.JSONObject;
 public class LayoutsPreference extends ListGroupPreference<LayoutsPreference.Layout>
 {
   static final String KEY = "layouts";
-  static final List<Layout> DEFAULT =
-    Collections.singletonList((Layout)new SystemLayout());
+  static final String DEFAULT_TERMINAL_CLEAN_ZH_XML =
+      "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
+      "<keyboard name=\"Terminal Clean\" script=\"latin\" bottom_row=\"false\" locale_extra_keys=\"false\">\n" +
+      "  <row>\n" +
+      "    <key c=\"q\" ne=\"1\"/>\n" +
+      "    <key c=\"w\" nw=\"~\" ne=\"2\" sw=\"\\@\"/>\n" +
+      "    <key c=\"e\" nw=\"!\" ne=\"3\" sw=\"\\#\"/>\n" +
+      "    <key c=\"r\" ne=\"4\" sw=\"$\"/>\n" +
+      "    <key c=\"t\" ne=\"5\" sw=\"%\"/>\n" +
+      "    <key c=\"y\" ne=\"6\" sw=\"^\"/>\n" +
+      "    <key c=\"u\" ne=\"7\" sw=\"&amp;\"/>\n" +
+      "    <key c=\"i\" ne=\"8\" sw=\"*\"/>\n" +
+      "    <key c=\"o\" ne=\"9\" sw=\"(\" se=\")\"/>\n" +
+      "    <key c=\"p\" ne=\"0\"/>\n" +
+      "  </row>\n" +
+      "  <row>\n" +
+      "    <key shift=\"0.5\" c=\"a\" ne=\"`\"/>\n" +
+      "    <key c=\"s\"/>\n" +
+      "    <key c=\"d\"/>\n" +
+      "    <key c=\"f\"/>\n" +
+      "    <key c=\"g\" ne=\"_\" sw=\"-\"/>\n" +
+      "    <key c=\"h\" ne=\"=\" sw=\"+\"/>\n" +
+      "    <key c=\"j\" sw=\"{\" se=\"}\"/>\n" +
+      "    <key c=\"k\" sw=\"[\" se=\"]\"/>\n" +
+      "    <key c=\"l\" ne=\"|\" sw=\"\\\\\"/>\n" +
+      "  </row>\n" +
+      "  <row>\n" +
+      "    <key width=\"1.5\" role=\"action\" c=\"shift\"/>\n" +
+      "    <key c=\"z\"/>\n" +
+      "    <key c=\"x\"/>\n" +
+      "    <key c=\"c\" ne=\"&lt;\" sw=\".\"/>\n" +
+      "    <key c=\"v\" ne=\"&gt;\" sw=\",\"/>\n" +
+      "    <key c=\"b\" ne=\"\\?\" sw=\"/\"/>\n" +
+      "    <key c=\"n\" ne=\":\" sw=\";\"/>\n" +
+      "    <key c=\"m\" ne=\"&quot;\" sw=\"'\"/>\n" +
+      "    <key width=\"1.5\" role=\"action\" c=\"backspace\" ne=\"delete\"/>\n" +
+      "  </row>\n" +
+      "  <row height=\"0.95\">\n" +
+      "    <key width=\"1.6\" role=\"action\" key0=\"switch_numeric\" key3=\"switch_clipboard\"/>\n" +
+      "    <key width=\"1.2\" role=\"action\" key0=\"toggle_zh\" key2=\"change_method\" key3=\"switch_emoji\" key4=\"config\"/>\n" +
+      "    <key width=\"5.5\" role=\"space_bar\" key0=\"space\" key7=\"switch_forward\" key8=\"switch_backward\"/>\n" +
+      "    <key width=\"1.7\" role=\"action\" key0=\"enter\" key2=\"action\"/>\n" +
+      "  </row>\n" +
+      "</keyboard>";
+  public static final List<Layout> DEFAULT =
+    Collections.singletonList((Layout)CustomLayout.parse(DEFAULT_TERMINAL_CLEAN_ZH_XML));
   static final ListGroupPreference.Serializer<Layout> SERIALIZER =
     new Serializer();
 

@@ -52,6 +52,8 @@ public final class KeyEventHandler
   {
     InputConnection ic = _recv.getCurrentInputConnection();
     _autocap.started(_config, ic);
+    if (_recv.is_chinese_mode())
+      _autocap.stop();
     _typedword.started(_config, ic);
     _suggestions.started();
     _move_cursor_force_fallback =
@@ -109,10 +111,27 @@ public final class KeyEventHandler
     update_meta_state(mods);
     switch (key.getKind())
     {
-      case Char: send_text(String.valueOf(key.getChar())); break;
-      case String: send_text(key.getString()); break;
-      case Event: _recv.handle_event_key(key.getEvent()); break;
-      case Keyevent: send_key_down_up(key.getKeyevent()); break;
+      case Char:
+        if (!handle_chinese_char(key.getChar()))
+          send_text(String.valueOf(key.getChar()));
+        break;
+      case String:
+        if (!_recv.handle_chinese_string(key.getString()))
+          send_text(key.getString());
+        break;
+      case Event:
+        if (key.getEvent() == KeyValue.Event.ACTION && _recv.handle_chinese_enter())
+          break;
+        _recv.handle_event_key(key.getEvent());
+        break;
+      case Keyevent:
+        if ((key.getKeyevent() == KeyEvent.KEYCODE_ENTER || key.getKeyevent() == KeyEvent.KEYCODE_NUMPAD_ENTER)
+            && _recv.handle_chinese_enter())
+          break;
+        if (key.getKeyevent() == KeyEvent.KEYCODE_DEL && _recv.handle_chinese_backspace())
+          break;
+        send_key_down_up(key.getKeyevent());
+        break;
       case Modifier: break;
       case Editing: handle_editing_key(key.getEditing()); break;
       case Compose_pending: _recv.set_compose_pending(true); break;
@@ -353,7 +372,18 @@ public final class KeyEventHandler
       case Complete_emoji:
         suggestion_entered(st.toString());
         break;
+      case Toggle_zh:
+        _recv.toggle_chinese_mode();
+        break;
     }
+  }
+
+  private boolean handle_chinese_char(char c)
+  {
+    final int sys_mods = KeyEvent.META_CTRL_ON | KeyEvent.META_ALT_ON | KeyEvent.META_META_ON;
+    if ((_meta_state & sys_mods) != 0)
+      return false;
+    return _recv.handle_chinese_char(c);
   }
 
   /** Move the cursor right or left, if possible without sending key events.
@@ -554,6 +584,8 @@ public final class KeyEventHandler
   /** Implement autocorrect when enabled in the settings. */
   void handle_space_bar()
   {
+    if (_recv.handle_chinese_space())
+      return;
     if (_config.space_bar_auto_complete && _suggestions.count > 0
         && !_typedword.is_selection_not_empty()
         && _typedword.cursor_relative() == 0
@@ -573,6 +605,8 @@ public final class KeyEventHandler
   /** Undo the last autocorrect. */
   void handle_backspace()
   {
+    if (_recv.handle_chinese_backspace())
+      return;
     if (_last_action == LastAction.SUGGESTION_ENTERED
         && last_replaced_word != null)
     {
@@ -594,6 +628,13 @@ public final class KeyEventHandler
     public void selection_state_changed(boolean selection_is_ongoing);
     public InputConnection getCurrentInputConnection();
     public Handler getHandler();
+    public boolean is_chinese_mode();
+    public void toggle_chinese_mode();
+    public boolean handle_chinese_char(char c);
+    public boolean handle_chinese_string(String s);
+    public boolean handle_chinese_space();
+    public boolean handle_chinese_backspace();
+    public boolean handle_chinese_enter();
   }
 
   class Autocapitalisation_callback implements Autocapitalisation.Callback

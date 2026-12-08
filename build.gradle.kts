@@ -2,35 +2,36 @@ import com.android.build.gradle.internal.api.BaseVariantOutputImpl
 import java.io.FileOutputStream
 
 plugins {
-  id("com.android.application") version "8.13.2"
+  id("com.android.application") version "8.2.2"
 }
 
 dependencies {
   // Following versions of androidx.window require sdk version 23
-  implementation("androidx.window:window-java:1.4.0")
-  implementation("androidx.core:core:1.16.0") // Version 1.17.0 available with sdk 36
+  implementation("androidx.window:window-java:1.3.0")
+  implementation("androidx.core:core:1.13.1")
   testImplementation("junit:junit:4.13.2")
 }
 
 android {
   namespace = "juloo.keyboard2"
-  compileSdkVersion = "android-36"
+  compileSdk = 34
 
   defaultConfig {
-    applicationId = "juloo.keyboard2"
+    applicationId = "juloo.keyboard2.zh"
     minSdk = 21
-    targetSdk { version = release(36) }
-    versionCode = 58
-    versionName = "2.2.1"
+    targetSdk = 35
+    versionCode = 59
+    versionName = "2.2.1-zh"
     vectorDrawables.generatedDensities() // Reproducibility
   }
 
   sourceSets {
     named("main") {
       manifest.srcFile("AndroidManifest.xml")
-      java.srcDirs("srcs/juloo.keyboard2", "vendor/cdict/java/juloo.cdict")
+      java.srcDirs("srcs/juloo.keyboard2", "srcs/fcitx5", "vendor/cdict/java/juloo.cdict")
       res.srcDirs("res", "build/generated-resources")
       assets.srcDirs("assets")
+      jniLibs.srcDirs("jniLibs")
     }
 
     named("test") {
@@ -38,9 +39,9 @@ android {
     }
   }
 
-  externalNativeBuild {
-    ndkBuild {
-      path = file("vendor/Android.mk")
+  packaging {
+    jniLibs {
+      useLegacyPackaging = true
     }
   }
 
@@ -69,14 +70,12 @@ android {
 
   buildTypes {
     named("release") {
-      isMinifyEnabled = true
-      proguardFiles(
-        getDefaultProguardFile("proguard-android-optimize.txt"),
-        "proguard-rules.pro")
-      isShrinkResources = true
+      isMinifyEnabled = false
+      isShrinkResources = false
       isDebuggable = false
-      resValue("string", "app_name", "@string/app_name_release")
-      signingConfig = signingConfigs["release"]
+      resValue("string", "app_name", "Unexpected Keyboard 中文版")
+      resValue("bool", "debug_logs", "false")
+      signingConfig = signingConfigs["debug"]
       isCrunchPngs = false // Reproducibility
     }
 
@@ -85,7 +84,7 @@ android {
       isShrinkResources = false
       isDebuggable = true
       applicationIdSuffix = ".debug"
-      resValue("string", "app_name", "@string/app_name_debug")
+      resValue("string", "app_name", "Unexpected Keyboard 中文版 (Debug)")
       resValue("bool", "debug_logs", "true")
       signingConfig = signingConfigs["debug"]
     }
