@@ -28,8 +28,8 @@ public class LayoutsPreference extends ListGroupPreference<LayoutsPreference.Lay
       "    <key c=\"w\" nw=\"~\" ne=\"2\" sw=\"\\@\"/>\n" +
       "    <key c=\"e\" nw=\"!\" ne=\"3\" sw=\"\\#\"/>\n" +
       "    <key c=\"r\" ne=\"4\" sw=\"$\"/>\n" +
-      "    <key c=\"t\" ne=\"5\" sw=\"%\"/>\n" +
-      "    <key c=\"y\" ne=\"6\" sw=\"^\"/>\n" +
+      "    <key c=\"t\" ne=\"5\"/>\n" +
+      "    <key c=\"y\" ne=\"6\"/>\n" +
       "    <key c=\"u\" ne=\"7\" sw=\"&amp;\"/>\n" +
       "    <key c=\"i\" ne=\"8\" sw=\"*\"/>\n" +
       "    <key c=\"o\" ne=\"9\" sw=\"(\" se=\")\"/>\n" +
@@ -37,10 +37,10 @@ public class LayoutsPreference extends ListGroupPreference<LayoutsPreference.Lay
       "  </row>\n" +
       "  <row>\n" +
       "    <key shift=\"0.5\" c=\"a\" ne=\"`\"/>\n" +
-      "    <key c=\"s\"/>\n" +
-      "    <key c=\"d\"/>\n" +
+      "    <key c=\"s\" ne=\"_\" sw=\"-\"/>\n" +
+      "    <key c=\"d\" ne=\"^\" sw=\"%\"/>\n" +
       "    <key c=\"f\"/>\n" +
-      "    <key c=\"g\" ne=\"_\" sw=\"-\"/>\n" +
+      "    <key c=\"g\"/>\n" +
       "    <key c=\"h\" ne=\"=\" sw=\"+\"/>\n" +
       "    <key c=\"j\" sw=\"{\" se=\"}\"/>\n" +
       "    <key c=\"k\" sw=\"[\" se=\"]\"/>\n" +
@@ -48,10 +48,10 @@ public class LayoutsPreference extends ListGroupPreference<LayoutsPreference.Lay
       "  </row>\n" +
       "  <row>\n" +
       "    <key width=\"1.5\" role=\"action\" c=\"shift\"/>\n" +
-      "    <key c=\"z\"/>\n" +
-      "    <key c=\"x\"/>\n" +
-      "    <key c=\"c\" ne=\"&lt;\" sw=\".\"/>\n" +
-      "    <key c=\"v\" ne=\"&gt;\" sw=\",\"/>\n" +
+      "    <key c=\"z\" ne=\"&lt;\" sw=\".\"/>\n" +
+      "    <key c=\"x\" ne=\"&gt;\" sw=\",\"/>\n" +
+      "    <key c=\"c\"/>\n" +
+      "    <key c=\"v\"/>\n" +
       "    <key c=\"b\" ne=\"\\?\" sw=\"/\"/>\n" +
       "    <key c=\"n\" ne=\":\" sw=\";\"/>\n" +
       "    <key c=\"m\" ne=\"&quot;\" sw=\"'\"/>\n" +
