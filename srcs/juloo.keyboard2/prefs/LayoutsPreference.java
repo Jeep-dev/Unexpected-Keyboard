@@ -37,9 +37,9 @@ public class LayoutsPreference extends ListGroupPreference<LayoutsPreference.Lay
       "  </row>\n" +
       "  <row>\n" +
       "    <key shift=\"0.5\" c=\"a\" ne=\"`\"/>\n" +
-      "    <key c=\"s\" ne=\"esc\" sw=\"tab\"/>\n" +
-      "    <key c=\"d\" ne=\"ctrl\" sw=\"alt\" se=\"delete_word\"/>\n" +
-      "    <key c=\"f\" nw=\"home\" ne=\"end\" sw=\"left\" se=\"right\"/>\n" +
+      "    <key c=\"s\"/>\n" +
+      "    <key c=\"d\"/>\n" +
+      "    <key c=\"f\"/>\n" +
       "    <key c=\"g\" ne=\"_\" sw=\"-\"/>\n" +
       "    <key c=\"h\" ne=\"=\" sw=\"+\"/>\n" +
       "    <key c=\"j\" sw=\"{\" se=\"}\"/>\n" +
@@ -48,8 +48,8 @@ public class LayoutsPreference extends ListGroupPreference<LayoutsPreference.Lay
       "  </row>\n" +
       "  <row>\n" +
       "    <key width=\"1.5\" role=\"action\" c=\"shift\"/>\n" +
-      "    <key c=\"z\" ne=\"undo\" sw=\"redo\" se=\"selectAll\"/>\n" +
-      "    <key c=\"x\" nw=\"cut\" ne=\"copy\" sw=\"paste\"/>\n" +
+      "    <key c=\"z\"/>\n" +
+      "    <key c=\"x\"/>\n" +
       "    <key c=\"c\" ne=\"&lt;\" sw=\".\"/>\n" +
       "    <key c=\"v\" ne=\"&gt;\" sw=\",\"/>\n" +
       "    <key c=\"b\" ne=\"\\?\" sw=\"/\"/>\n" +
